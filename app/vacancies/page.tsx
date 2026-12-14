@@ -1,8 +1,8 @@
+import { Brand } from "@/components/brand";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
-function Brand() { return <div className="brand"><span className="peak">▲</span><span><b>Summit ScholarsBridge</b><small>Academic Solutions</small></span></div>; }
 type Vacancy = { id: string; title: string; subjects: string; description: string; closes_at: string | null };
 
 export default async function VacanciesPage() {

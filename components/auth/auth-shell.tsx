@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Brand } from "@/components/brand";
 import type { ReactNode } from "react";
 import { ShieldCheck, Users, GraduationCap, CheckCircle2, Wallet, type LucideIcon } from "lucide-react";
 
@@ -42,7 +43,8 @@ export function AuthShell({ title, description, portal, children }: { title: str
   const Icon = theme.icon;
   return <main className="auth-page">
     <aside className="auth-side">
-      <Link className="auth-brand" href="/">▲ Summit ScholarsBridge</Link>
+      <span className="glow g1" aria-hidden="true"/><span className="glow g2" aria-hidden="true"/>
+      <Link className="auth-brand" href="/" aria-label="Summit ScholarsBridge home"><Brand dark /></Link>
       <i><Icon size={30}/></i>
       <span className="eyebrow">{theme.eyebrow}</span>
       <h2>{theme.heading}</h2>
@@ -50,7 +52,7 @@ export function AuthShell({ title, description, portal, children }: { title: str
       <ul>{theme.points.map(point => <li key={point}><CheckCircle2 size={18}/>{point}</li>)}</ul>
     </aside>
     <div className="auth-main">
-      <Link className="mobile-brand" href="/">▲ Summit ScholarsBridge</Link>
+      <Link className="mobile-brand" href="/" aria-label="Summit ScholarsBridge home"><Brand /></Link>
       <section className="auth-card">
         <span className="eyebrow">Your next step starts here</span>
         <h1>{title}</h1><p>{description}</p>

@@ -1,7 +1,7 @@
 import { AdminOverview } from "@/components/admin/overview";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { GraduationCap, BookOpen, ShieldCheck, ArrowRight, CalendarClock, Wallet } from "lucide-react";
+import { GraduationCap, BookOpen, ShieldCheck, ArrowRight, CalendarClock, Wallet, MapPin } from "lucide-react";
 import { requireAccount } from "@/lib/auth/session";
 import { isPortal, canEnterPortal, portalLabels, portalRoles } from "@/lib/auth/portals";
 import { roleLabels } from "@/lib/auth/roles";
@@ -29,32 +29,63 @@ export default async function PortalHome({ params }: { params: Promise<{ portal:
     const nextSession = nextSessionResult.data as unknown as { topic: string; venue: string; starts_at: string; meeting_link: string | null; courses: { name: string } | null } | null;
     const invoices = (invoicesResult.data ?? []) as { reference: string; total_amount: number; balance_amount: number; status: string; created_at: string }[];
     const totalBalance = invoices.reduce((sum, invoice) => sum + Number(invoice.balance_amount), 0);
-    return <div className="dash">{title}
+    const totalInvoiced = invoices.reduce((sum, invoice) => sum + Number(invoice.total_amount), 0);
+    const paidPercent = totalInvoiced > 0 ? Math.round(((totalInvoiced - totalBalance) / totalInvoiced) * 100) : 0;
+    const firstName = account.fullName.split(/\s+/)[0] || account.fullName;
+    const nextStart = nextSession ? new Date(nextSession.starts_at) : null;
+    return <div className="dash">
+      <div className="dash-title"><div><span className="eyebrow">Student portal</span><h1>Welcome, {firstName}</h1><p>{account.user.email}{account.studentNumber ? " · " + account.studentNumber : ""}</p></div>
+        <div className="dash-actions"><Link className="btn outline-dark" href="/portal/assignments">Assignments</Link><Link className="btn teal" href="/portal/library">Open library <ArrowRight size={16}/></Link></div>
+      </div>
+      <div className="highlight-row">
+        <section className="next-class" aria-labelledby="next-class-title">
+          <span className="glow g1" aria-hidden="true"/><span className="glow g2" aria-hidden="true"/>
+          <span className="tag">Next class</span>
+          {nextSession && nextStart ? <>
+            <h2 id="next-class-title">{nextSession.courses?.name ?? "Class"}</h2>
+            <p>{nextSession.topic}</p>
+            <ul>
+              <li><CalendarClock size={18}/>{nextStart.toLocaleString("en-GB", { timeZone: "Africa/Blantyre", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</li>
+              <li><MapPin size={18}/>{nextSession.venue}</li>
+            </ul>
+            {nextSession.meeting_link && <a className="btn gold" href={nextSession.meeting_link} target="_blank" rel="noreferrer">Join lesson <ArrowRight size={16}/></a>}
+          </> : <>
+            <h2 id="next-class-title">No upcoming classes</h2>
+            <p>Your scheduled classes and meeting links will appear here.</p>
+          </>}
+        </section>
+        <section className="panel balance" aria-labelledby="balance-title">
+          <header><h2 id="balance-title">Balance due</h2>{invoices.length > 0 && <span className={totalBalance > 0 ? "badge warn" : "badge ok"}>{totalBalance > 0 ? "Outstanding" : "Paid up"}</span>}</header>
+          <strong>MWK {totalBalance.toLocaleString("en-GB")}</strong>
+          {invoices.length ? <>
+            <small>of MWK {totalInvoiced.toLocaleString("en-GB")} invoiced</small>
+            <div className="meter"><em style={{ width: paidPercent + "%" }}/></div>
+            <p><span>{invoices.length} invoice{invoices.length === 1 ? "" : "s"}</span><b>{paidPercent}% paid</b></p>
+          </> : <small>No invoices yet. Your invoice appears here after enrolment.</small>}
+        </section>
+      </div>
       <div className="stats">
-        <div className="stat green"><i><GraduationCap size={21}/></i><div><strong>{account.studentNumber ?? "Pending"}</strong><span>Student number</span></div></div>
-        <div className="stat"><i><BookOpen size={21}/></i><div><strong>{enrolments.length}</strong><span>Enrolled courses</span></div></div>
-        <div className="stat gold"><i><ShieldCheck size={21}/></i><div><strong>{account.status === "active" ? "Active" : "Pending"}</strong><span>Account status</span></div></div>
-        <div className="stat"><i><CalendarClock size={21}/></i><div><strong>{nextSession ? new Date(nextSession.starts_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "None"}</strong><span>Next class</span></div></div>
-        <div className="stat gold"><i><Wallet size={21}/></i><div><strong>MWK {totalBalance.toLocaleString("en-GB")}</strong><span>Balance due</span></div></div>
+        <div className="stat green"><i><GraduationCap size={21}/></i><div><span>Student number</span><strong>{account.studentNumber ?? "Pending"}</strong></div></div>
+        <div className="stat"><i><BookOpen size={21}/></i><div><span>Enrolled courses</span><strong>{enrolments.length}</strong></div></div>
+        <div className="stat gold"><i><ShieldCheck size={21}/></i><div><span>Account status</span><strong>{account.status === "active" ? "Active" : "Pending"}</strong></div></div>
+        <div className="stat violet"><i><Wallet size={21}/></i><div><span>Invoices</span><strong>{invoices.length}</strong></div></div>
       </div>
       <div className="dashgrid">
-        <div className="panel"><header><h2>Your courses</h2></header>
-          {enrolments.length ? <div className="rows">{enrolments.map((enrolment, index) => <div key={index}><span>{enrolment.courses?.code ?? "—"}</span><span>{enrolment.courses?.name ?? "Unknown course"}</span><span>{enrolment.status}</span><span/></div>)}</div>
-            : <p>No course registrations yet. Prepare your application to get started.</p>}
-          <p><small>View and submit assignments on the <Link href="/portal/assignments">Assignments</Link> page.</small></p>
-        </div>
-        <div className="panel"><header><h2>Next class</h2></header>
-          {nextSession ? <p>{nextSession.courses?.name ?? "Class"} · {nextSession.topic}<br/>{nextSession.venue} · {new Date(nextSession.starts_at).toLocaleString("en-GB", { timeZone: "Africa/Blantyre" })}{nextSession.meeting_link && <><br/><a className="btn teal join-lesson" href={nextSession.meeting_link} target="_blank" rel="noreferrer">Join lesson</a></>}</p> : <p>No upcoming classes scheduled.</p>}
+        <div className="panel"><header><h2>Your courses</h2><Link href="/portal/assignments">Assignments</Link></header>
+          {enrolments.length ? <ul className="course-list">{enrolments.map((enrolment, index) => <li key={index}><i><BookOpen size={18}/></i><span><small>{enrolment.courses?.code ?? "—"}</small><b>{enrolment.courses?.name ?? "Unknown course"}</b></span><span className="badge ok cap">{enrolment.status.replaceAll("_", " ")}</span></li>)}</ul>
+            : <p className="empty">No course registrations yet. <Link href="/portal/applications">Prepare your application</Link> to get started.</p>}
         </div>
         <div className="panel"><header><h2>Billing</h2></header>
           {invoices.length ? <div className="rows">{invoices.map((invoice, index) => <div key={index}><span>{invoice.reference}</span><span>MWK {Number(invoice.total_amount).toLocaleString("en-GB")}</span><span>{invoice.status.replaceAll("_", " ")}</span><span>MWK {Number(invoice.balance_amount).toLocaleString("en-GB")} due</span></div>)}</div>
-            : <p>No invoices yet.</p>}
+            : <p className="empty">No invoices yet.</p>}
         </div>
         <div className="panel"><header><h2>Quick actions</h2></header>
           <div className="quick">
             <Link href="/portal/applications"><span>My applications</span><ArrowRight size={16}/></Link>
             <Link href="/portal/assignments"><span>Assignments</span><ArrowRight size={16}/></Link>
             <Link href="/portal/library"><span>Student library</span><ArrowRight size={16}/></Link>
+            <Link href="/portal/messages"><span>Messages</span><ArrowRight size={16}/></Link>
+            <Link href="/portal/announcements"><span>Announcements</span><ArrowRight size={16}/></Link>
             <Link href="/portal/profile"><span>My profile</span><ArrowRight size={16}/></Link>
           </div>
         </div>

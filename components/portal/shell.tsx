@@ -9,6 +9,7 @@ import {
   Menu, X, LogOut,
 } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
+import { Brand } from "@/components/brand";
 
 const icons = {
   home: LayoutDashboard, profile: UserCircle, applications: FileText, academics: GraduationCap,
@@ -20,6 +21,10 @@ const icons = {
 export type NavItem = { href: string; label: string; icon: keyof typeof icons };
 export type NavGroup = { label: string; items: NavItem[] };
 
+function initials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part.charAt(0).toUpperCase()).join("") || "?";
+}
+
 export function PortalShell({ navGroups, fullName, roleLine, children }: { navGroups: NavGroup[]; fullName: string; roleLine: string; children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -27,7 +32,7 @@ export function PortalShell({ navGroups, fullName, roleLine, children }: { navGr
     {open && <button type="button" className="side-backdrop" onClick={() => setOpen(false)} aria-label="Close menu"/>}
     <aside className={open ? "side open" : "side"}>
       <div className="sidehead">
-        <Link className="brand" href="/" onClick={() => setOpen(false)}><span className="peak">▲</span><span><b>Summit ScholarsBridge</b><small>Academic Solutions</small></span></Link>
+        <Link href="/" onClick={() => setOpen(false)} aria-label="Summit ScholarsBridge home"><Brand /></Link>
         <button type="button" onClick={() => setOpen(false)} aria-label="Close menu"><X size={20}/></button>
       </div>
       <div className="side-scroll">
@@ -42,7 +47,7 @@ export function PortalShell({ navGroups, fullName, roleLine, children }: { navGr
       <div className="bar">
         <button type="button" className="hamb" onClick={() => setOpen(true)} aria-label="Open menu"><Menu size={22}/></button>
         <div><strong>{fullName}</strong><small>{roleLine}</small></div>
-        <span><i>{fullName.charAt(0).toUpperCase()}</i></span>
+        <span><i aria-hidden="true">{initials(fullName)}</i></span>
       </div>
       {children}
     </div>
